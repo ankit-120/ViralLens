@@ -9,9 +9,19 @@ import { chatRouter } from "./routes/chat.js";
 
 const app = express();
 
+const LOCALHOST_ORIGIN = /^https?:\/\/localhost:\d+$/;
+
 app.use(
   cors({
-    origin: ["http://localhost:3000"],
+    origin: (origin, callback) => {
+      // No origin header (curl, server-to-server) or any localhost port in
+      // dev — Next picks a different port automatically when 3000 is busy.
+      if (!origin || (!env.isProd && LOCALHOST_ORIGIN.test(origin))) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
   })
 );
