@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(uuid())
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  documents    Document[]
+  messages     ChatMessage[]
+}
+
+enum DocumentStatus {
+  processing
+  ready
+  failed
+}
+
+model Document {
+  id          String         @id @default(uuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  filename    String
+  filePath    String
+  pageCount   Int            @default(0)
+  summary     String?
+  status      DocumentStatus @default(processing)
+  errorMessage String?
+  version     Int            @default(1)
+  // When this upload is meant to replace a prior document, the old one is
+  // hard-deleted at upload time (see ingest job) — no supersededBy chain to track.
+  createdAt   DateTime       @default(now())
+  chunks      Chunk[]
+
+  @@index([userId])
+}
+
+model Chunk {
+  id         String   @id @default(uuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  userId     String
+  page       Int
+  content    String
+  createdAt  DateTime @default(now())
+  // embedding vector(768) column is added via raw SQL in migration.sql
+  // (Prisma has no native vector type; see Unsupported below)
+  embedding  Unsupported("vector(768)")?
+
+  @@index([documentId])
+  @@index([userId])
+}
+
+enum MessageRole {
+  user
+  assistant
+}
+
+model ChatMessage {
+  id         String      @id @default(uuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       MessageRole
+  content    String
+  citations  Json?
+  createdAt  DateTime    @default(now())
+
+  @@index([userId])
+}

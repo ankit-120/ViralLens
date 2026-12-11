@@ -1,0 +1,18 @@
+{
+  "name": "virallens",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run db:up && npm run db:wait && npm run db:migrate && concurrently -n backend,frontend -c blue,green \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "db:up": "docker compose up -d db",
+    "db:wait": "node scripts/wait-for-db.js",
+    "db:migrate": "npm run prisma:migrate -w backend",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
