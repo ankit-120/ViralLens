@@ -3,7 +3,7 @@ import { env } from "../lib/env.js";
 
 const ai = new GoogleGenAI({ apiKey: env.geminiApiKey });
 
-export const EMBEDDING_MODEL = "text-embedding-004";
+export const EMBEDDING_MODEL = "gemini-embedding-001";
 export const EMBEDDING_DIM = 768;
 export const CHAT_MODEL = "gemini-2.5-flash";
 
@@ -62,7 +62,9 @@ export async function generateAnswer(params: {
     "You are a careful assistant answering questions about the user's own uploaded documents. " +
     "Answer ONLY using the information in the provided context sources below — never use outside " +
     "knowledge, and never guess. Every factual claim must be supported by a source. Cite sources " +
-    "inline using bracketed numbers like [1] or [2], matching the source numbers given. If the " +
+    "inline using one bracketed number per source, like [1] or [2]. When a claim is supported by " +
+    "more than one source, write separate brackets back to back, like [1][2] — never combine " +
+    "numbers inside a single bracket like [1, 2]. Match the source numbers given. If the " +
     "context does not contain the answer, say clearly that the documents don't contain that " +
     "information — do not speculate.";
 

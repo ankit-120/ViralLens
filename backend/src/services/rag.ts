@@ -61,6 +61,11 @@ export async function answerQuestion(params: {
     };
   }
 
+  // The LLM needs the FULL chunk text to answer correctly — truncating it
+  // here (as previously done, re-using a display-only snippet) silently cut
+  // off data mid-table and caused the model to miss answers that were
+  // actually retrieved. Only the citation snippet shown in the UI is
+  // shortened; the context passed to the model is not.
   const citations: Citation[] = chunks.map((chunk, i) => ({
     index: i + 1,
     documentId: chunk.documentId,
@@ -69,14 +74,18 @@ export async function answerQuestion(params: {
     snippet: chunk.content.slice(0, 400),
   }));
 
-  const context = citations
-    .map((c) => `[${c.index}] (${c.documentTitle}, page ${c.page})\n${c.snippet}`)
+  const context = chunks
+    .map((chunk, i) => `[${i + 1}] (${chunk.title}, page ${chunk.page})\n${chunk.content}`)
     .join("\n\n");
 
   const answer = await generateAnswer({ question, context, history });
 
+  // Citations may appear as "[1]" or grouped as "[1, 2]" — match every
+  // number inside any bracket group, not just single-number brackets.
   const usedIndexes = new Set(
-    Array.from(answer.matchAll(/\[(\d+)\]/g)).map((m) => Number(m[1]))
+    Array.from(answer.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)).flatMap((m) =>
+      m[1].split(",").map((n) => Number(n.trim()))
+    )
   );
   const usedCitations =
     usedIndexes.size > 0 ? citations.filter((c) => usedIndexes.has(c.index)) : citations;

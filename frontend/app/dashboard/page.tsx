@@ -164,7 +164,9 @@ function DashboardContent() {
                     <p className="mt-1 text-sm text-red-600">{doc.errorMessage}</p>
                   )}
                   <p className="mt-1 text-xs text-zinc-400">
-                    {doc.pageCount > 0 ? `${doc.pageCount} pages · ` : ""}
+                    {doc.pageCount > 0
+                      ? `${doc.pageCount} page${doc.pageCount === 1 ? "" : "s"} · `
+                      : ""}
                     uploaded {new Date(doc.createdAt).toLocaleString()}
                   </p>
                 </div>
